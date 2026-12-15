@@ -16,7 +16,7 @@ ring on both pictures, and the counter always shows how many are left.
 3. **Desert Oasis** — palms, a camel, a striped tent and a water lily.
 4. **Coral Reef** — a turtle, a jellyfish, a seahorse and a treasure chest.
 
-Each scene hides 7 differences — 28 in all. Every scene is drawn procedurally on canvas —
+Each scene hides 10 differences — 40 in all. Every scene is drawn procedurally on canvas —
 no images, fonts or audio files are loaded, so the game makes no network
 requests at all. Sounds are synthesised with WebAudio.
 
