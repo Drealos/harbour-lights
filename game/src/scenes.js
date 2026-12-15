@@ -1,4 +1,4 @@
-// The three hand-drawn scenes. Each scene is drawn twice per frame: once as
+// The four hand-drawn scenes. Each scene is drawn twice per frame: once as
 // the original (variant "a") and once with its seven differences (variant
 // "b"). A difference entry gives the click target in scene coordinates
 // (600 x 472) and the scene code branches on `changed` to draw it.
@@ -48,6 +48,20 @@ export const LEVELS = [
       { x: 176, y: 360, r: 40, label: 'the lantern went out' },
       { x: 252, y: 414, r: 42, label: 'the water lily changed colour' },
       { x: 564, y: 336, r: 42, label: 'the cactus flower bloomed' },
+    ],
+  },
+  {
+    name: 'Coral Reef',
+    tagline: 'down where the treasure sleeps',
+    draw: drawReef,
+    differences: [
+      { x: 158, y: 148, r: 52, label: "the turtle's shell changed pattern" },
+      { x: 368, y: 122, r: 48, label: 'the big fish changed colour' },
+      { x: 528, y: 96, r: 44, label: 'the jellyfish drifted away' },
+      { x: 468, y: 402, r: 50, label: 'the treasure chest opened' },
+      { x: 118, y: 428, r: 42, label: 'the starfish changed colour' },
+      { x: 292, y: 408, r: 44, label: 'a pink coral branch is missing' },
+      { x: 84, y: 300, r: 42, label: 'the seahorse changed colour' },
     ],
   },
 ];
@@ -719,4 +733,198 @@ function drawCactus(c, changed, t) {
   } else {
     circle(c, x + 38, base - 116, 5, '#8fbf6e'); // closed bud
   }
+}
+
+// ---------------------------------------------------------------- coral reef
+function drawReef(c, changed, t) {
+  vGradient(c, 0, 0, SCENE_W, SCENE_H, [[0, '#7fd4e8'], [0.4, '#2e9db8'], [0.75, '#146b8a'], [1, '#0b4a68']]);
+  // sun rays through the water
+  c.save();
+  for (let i = 0; i < 6; i++) {
+    const x = 40 + i * 105 + Math.sin(t * 0.7 + i) * 10;
+    c.globalAlpha = 0.10 + 0.05 * Math.sin(t + i * 2);
+    poly(c, [[x, 0], [x + 42, 0], [x + 110, 340], [x + 30, 340]], '#ffffff');
+  }
+  c.restore();
+  // distant reef silhouettes
+  poly(c, [[0, 472], [0, 330], [90, 290], [180, 345], [260, 472]], 'rgba(8,70,95,0.55)');
+  poly(c, [[600, 472], [600, 310], [505, 275], [420, 340], [350, 472]], 'rgba(8,70,95,0.5)');
+  // sandy floor
+  ellipse(c, 300, 505, 380, 95, '#e8d29a');
+  ellipse(c, 120, 478, 190, 42, '#f0dcab');
+  ellipse(c, 500, 482, 200, 46, '#e2c98e');
+  const rnd = seeded(61);
+  for (let i = 0; i < 60; i++) {
+    c.save(); c.globalAlpha = 0.25 + rnd() * 0.4;
+    circle(c, rnd() * 600, 425 + rnd() * 45, 1.6 + rnd() * 2.4, '#c9a86a');
+    c.restore();
+  }
+  // bubbles rising
+  for (let i = 0; i < 26; i++) {
+    const bx = (i * 67 + 30) % 600;
+    const by = 460 - ((t * 26 + i * 53) % 440);
+    c.save(); c.globalAlpha = 0.5;
+    c.beginPath(); c.arc(bx + Math.sin(t * 2 + i) * 5, by, 2.5 + (i % 4), 0, Math.PI * 2);
+    c.strokeStyle = '#dff6ff'; c.lineWidth = 1.6; c.stroke();
+    c.restore();
+  }
+
+  // difference 3: the jellyfish drifts away
+  if (!changed) {
+    const jx = 528, jy = 96 + Math.sin(t * 1.4) * 7;
+    glow(c, jx, jy, 44, '#ffb3d9', 0.45);
+    c.beginPath(); c.arc(jx, jy, 27, Math.PI, 0); c.closePath();
+    c.fillStyle = 'rgba(255,158,205,0.9)'; c.fill();
+    c.beginPath(); c.arc(jx, jy - 6, 17, Math.PI, 0); c.closePath();
+    c.fillStyle = 'rgba(255,205,232,0.9)'; c.fill();
+    c.strokeStyle = 'rgba(255,158,205,0.85)'; c.lineWidth = 4; c.lineCap = 'round';
+    for (let i = -2; i <= 2; i++) {
+      c.beginPath(); c.moveTo(jx + i * 11, jy + 2);
+      c.quadraticCurveTo(jx + i * 11 + Math.sin(t * 3 + i) * 8, jy + 26, jx + i * 11, jy + 48);
+      c.stroke();
+    }
+    circle(c, jx - 8, jy - 12, 3, '#7a2d57'); circle(c, jx + 8, jy - 12, 3, '#7a2d57');
+  }
+
+  // difference 2: the big fish changes colour
+  drawFish(c, 368 + Math.sin(t * 1.1) * 8, 122, 1.25, changed ? '#8b5cf6' : '#ff8c42', '#ffd166', t);
+  drawFish(c, 268, 78, 0.62, '#ffd166', '#ff8c42', t + 2);
+  drawFish(c, 452, 196, 0.72, '#4cc9f0', '#ffffff', t + 4);
+  drawFish(c, 96, 206, 0.55, '#ff6b9d', '#ffd6e7', t + 1);
+
+  // difference 1: the turtle's shell pattern changes
+  drawTurtle(c, 158 + Math.sin(t * 0.8) * 6, 148 + Math.cos(t * 1.1) * 5, changed, t);
+
+  // difference 7: the seahorse changes colour
+  drawSeahorse(c, 84, 300 + Math.sin(t * 1.6) * 5, changed ? '#ffd166' : '#ff6b9d');
+
+  drawSeaweed(c, 36, 452, 120, '#1d8a5f', t);
+  drawSeaweed(c, 566, 458, 140, '#177a54', t + 2);
+  drawSeaweed(c, 318, 462, 86, '#23a06b', t + 4);
+  // difference 6: a pink coral branch is missing
+  drawCoral(c, 238, 452, '#ff7fae', 1);
+  if (!changed) drawCoral(c, 292, 458, '#ffb3d9', 0.8);
+  drawCoral(c, 520, 452, '#ff9e5e', 0.9);
+  drawCoral(c, 168, 462, '#c084fc', 0.7);
+
+  // difference 5: the starfish changes colour
+  drawStarfish(c, 118, 428, changed ? '#4cc9f0' : '#ff8c42', t);
+  drawStarfish(c, 392, 444, '#ff6b9d', t + 3);
+
+  // difference 4: the treasure chest opens
+  drawChest(c, 468, 402, changed, t);
+  // shells
+  ellipse(c, 330, 452, 15, 9, '#ffd6e7'); ellipse(c, 205, 444, 12, 7, '#fff1d6');
+  ellipse(c, 545, 440, 13, 8, '#d6f0ff');
+}
+
+function drawFish(c, x, y, s, body, fin, t) {
+  const wag = Math.sin(t * 6 + x) * 4 * s;
+  c.save(); c.translate(x, y); c.scale(s, s);
+  poly(c, [[-30, 0], [-52, -17 + wag], [-52, 17 + wag]], fin);
+  ellipse(c, 0, 0, 34, 19, body);
+  poly(c, [[-6, -16], [8, -30], [16, -14]], fin);
+  poly(c, [[2, 8], [16, 22], [20, 6]], fin);
+  c.save(); c.globalAlpha = 0.55;
+  ellipse(c, 10, 0, 7, 17, '#ffffff'); ellipse(c, -8, 0, 6, 16, '#ffffff');
+  c.restore();
+  circle(c, 21, -5, 4.6, '#ffffff'); circle(c, 22, -5, 2.6, '#17304a');
+  c.beginPath(); c.arc(28, 5, 6, 0.3, 1.6); c.strokeStyle = 'rgba(23,48,74,0.6)'; c.lineWidth = 2.4; c.stroke();
+  c.restore();
+}
+
+function drawTurtle(c, x, y, changed, t) {
+  const flap = Math.sin(t * 2.6) * 0.35;
+  c.save(); c.translate(x, y);
+  ellipse(c, -38, 22, 20, 9, '#3f9e6e', 0.6 + flap);
+  ellipse(c, 34, 24, 20, 9, '#3f9e6e', -0.5 - flap);
+  ellipse(c, -44, -14, 17, 8, '#35915f', -0.7 - flap);
+  ellipse(c, 58, -8, 16, 13, '#57b87f'); // head
+  circle(c, 64, -13, 3.4, '#17304a');
+  c.beginPath(); c.arc(66, -2, 6, 0.2, 1.5); c.strokeStyle = 'rgba(23,48,74,0.55)'; c.lineWidth = 2.2; c.stroke();
+  ellipse(c, 0, 0, 56, 38, changed ? '#8a5a3b' : '#2e8b6e');
+  ellipse(c, 0, -3, 46, 30, changed ? '#a9714b' : '#3aa87f');
+  const spots = [[-26, -12], [0, -18], [26, -10], [-14, 8], [16, 10], [0, -2]];
+  for (const [sx, sy] of spots) {
+    ellipse(c, sx, sy, 11, 8, changed ? '#ffd166' : '#1f6b4f');
+  }
+  c.restore();
+}
+
+function drawSeahorse(c, x, y, colour) {
+  c.save(); c.translate(x, y);
+  c.strokeStyle = colour; c.lineCap = 'round'; c.lineWidth = 13;
+  c.beginPath(); c.moveTo(0, -34);
+  c.quadraticCurveTo(16, -16, 8, 6);
+  c.quadraticCurveTo(2, 26, -12, 30);
+  c.quadraticCurveTo(-26, 33, -22, 18);
+  c.stroke();
+  circle(c, 4, -40, 12, colour);
+  poly(c, [[12, -44], [30, -38], [12, -33]], colour); // snout
+  poly(c, [[-6, -50], [2, -64], [8, -49]], colour); // crest
+  poly(c, [[-8, -8], [-26, -16], [-12, 4]], colour); // fin
+  circle(c, 8, -43, 2.8, '#17304a');
+  c.restore();
+}
+
+function drawSeaweed(c, x, base, h, colour, t) {
+  c.strokeStyle = colour; c.lineCap = 'round';
+  for (let i = -1; i <= 1; i++) {
+    c.lineWidth = 9 - Math.abs(i) * 2;
+    c.beginPath(); c.moveTo(x + i * 13, base);
+    c.quadraticCurveTo(x + i * 13 + Math.sin(t * 1.8 + i + x) * 13, base - h * 0.55,
+      x + i * 13 + Math.sin(t * 1.8 + i * 2 + x) * 19, base - h);
+    c.stroke();
+  }
+}
+
+function drawCoral(c, x, base, colour, s) {
+  c.save(); c.translate(x, base); c.scale(s, s);
+  c.strokeStyle = colour; c.lineCap = 'round';
+  const branch = (bx, by, len, ang, w) => {
+    c.lineWidth = w;
+    const ex = bx + Math.sin(ang) * len, ey = by - Math.cos(ang) * len;
+    c.beginPath(); c.moveTo(bx, by); c.lineTo(ex, ey); c.stroke();
+    circle(c, ex, ey, w * 0.62, colour);
+    if (len > 26) { branch(ex, ey, len * 0.68, ang - 0.5, w * 0.75); branch(ex, ey, len * 0.62, ang + 0.55, w * 0.7); }
+  };
+  branch(0, 0, 52, 0, 13);
+  branch(-16, 0, 38, -0.45, 10);
+  branch(17, 0, 42, 0.42, 10);
+  c.restore();
+}
+
+function drawStarfish(c, x, y, colour, t) {
+  c.save(); c.translate(x, y); c.rotate(Math.sin(t * 0.8 + x) * 0.06);
+  for (let i = 0; i < 5; i++) {
+    const ang = -Math.PI / 2 + (i / 5) * Math.PI * 2;
+    ellipse(c, Math.cos(ang) * 15, Math.sin(ang) * 15, 17, 9, colour, ang);
+  }
+  circle(c, 0, 0, 13, colour);
+  const rnd = seeded(x);
+  for (let i = 0; i < 12; i++) circle(c, (rnd() - 0.5) * 34, (rnd() - 0.5) * 34, 2.2, 'rgba(255,255,255,0.75)');
+  circle(c, -4, -3, 2.4, '#17304a'); circle(c, 5, -3, 2.4, '#17304a');
+  c.restore();
+}
+
+function drawChest(c, x, y, open, t) {
+  ellipse(c, x, y + 42, 58, 9, 'rgba(120,85,30,0.35)');
+  if (open) {
+    glow(c, x, y - 6, 62, '#ffd166', 0.65);
+    for (let i = 0; i < 9; i++) circle(c, x - 34 + i * 8.5, y - 8 - (i % 3) * 6, 7, '#ffd166');
+    c.save(); c.translate(x - 44, y - 12); c.rotate(-0.85);
+    roundRect(c, 0, -26, 88, 28, 12, '#7a4a2b');
+    rect(c, 38, -26, 12, 28, '#c9a227');
+    c.restore();
+  } else {
+    roundRect(c, x - 44, y - 38, 88, 30, 14, '#7a4a2b');
+    rect(c, x - 6, y - 38, 12, 30, '#c9a227');
+  }
+  roundRect(c, x - 46, y - 12, 92, 52, 7, '#8a5a33');
+  rect(c, x - 46, y + 8, 92, 7, '#6e4525');
+  rect(c, x - 6, y - 12, 12, 52, '#c9a227');
+  roundRect(c, x - 11, y - 4, 22, 24, 5, '#ffd166');
+  circle(c, x, y + 5, 4.5, '#7a4a2b');
+  // spilled coins
+  for (let i = 0; i < 7; i++) circle(c, x - 58 + i * 9, y + 40 + (i % 2) * 4, 5, '#ffd166');
 }
