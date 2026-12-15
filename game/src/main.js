@@ -1,4 +1,4 @@
-// Harbour Lights — a spot the difference game in three scenes.
+// Harbour Lights — a spot the difference game in four scenes.
 // Two near-identical pictures sit side by side; click (or ring with the
 // keyboard) every difference. Found differences get a glowing ring on both
 // pictures, and the counter always shows how many are left.
@@ -38,6 +38,11 @@ const state = {
   wrongMarks: [], // { panel, x, y, at }
   particles: [],
   clearAt: 0,
+  lens: { on: false, panel: 1, x: 300, y: 236 },
+  totalMistakes: 0,
+  hintsUsed: 0,
+  bestStreak: 0,
+  starsTotal: 0,
 };
 
 const level = () => LEVELS[state.level];
@@ -57,7 +62,7 @@ function startLevel(index, keepScore = true) {
   state.mistakes = 0;
   state.hintsLeft = 3;
   state.levelScore = 0;
-  if (!keepScore) { state.score = 0; state.totalTime = 0; }
+  if (!keepScore) { state.score = 0; state.totalTime = 0; state.totalMistakes = 0; state.hintsUsed = 0; state.bestStreak = 0; state.starsTotal = 0; }
   state.elapsedBefore = 0;
   state.startedAt = performance.now();
   state.combo = 0;
@@ -101,6 +106,7 @@ function guess(panel, sx, sy) {
   if (best >= 0) {
     state.found.add(best);
     state.combo += 1;
+    state.bestStreak = Math.max(state.bestStreak, state.combo);
     const points = 100 + (state.combo - 1) * 20;
     state.score += points;
     state.levelScore += points;
@@ -108,10 +114,11 @@ function guess(panel, sx, sy) {
     const d = diffs[best];
     for (const p of PANELS) burst(p.x + d.x, p.y + d.y, ['#b8f28d', '#ffd166', '#ffffff', '#8fd6ff']);
     playFind(state.combo);
-    if (remaining() === 0) finishLevel();
-    else say(`Found it — ${d.label}. ${remaining()} left!`);
+    if (remaining() === 0) { say(`Found it — ${d.label}. Scene complete!`); finishLevel(); }
+    else say(`Found it — ${d.label}. ${remaining()} left!${state.combo >= 3 ? ` 🔥 streak x${state.combo}` : ''}`);
   } else {
     state.mistakes += 1;
+    state.totalMistakes += 1;
     state.combo = 0;
     state.score = Math.max(0, state.score - 25);
     state.shake = performance.now();
@@ -126,6 +133,7 @@ function finishLevel() {
   state.totalTime += secs;
   const timeBonus = Math.max(0, 600 - Math.floor(secs) * 4);
   const cleanBonus = state.mistakes === 0 ? 250 : 0;
+  state.starsTotal += state.mistakes === 0 ? 3 : state.mistakes <= 3 ? 2 : 1;
   state.score += timeBonus + cleanBonus;
   state.levelScore += timeBonus + cleanBonus;
   state.elapsedBefore = secs;
@@ -147,6 +155,7 @@ function useHint() {
   const open = level().differences.map((d, i) => i).filter((i) => !state.found.has(i));
   if (!open.length) return;
   state.hintsLeft -= 1;
+  state.hintsUsed += 1;
   state.score = Math.max(0, state.score - 50);
   state.hint = { index: open[Math.floor(Math.random() * open.length)], until: performance.now() + 2600 };
   playHint();
@@ -185,6 +194,7 @@ function handleButton(id) {
   else if (id === 'next') startLevel(state.level + 1);
   else if (id === 'again') startLevel(0, false);
   else if (id === 'menu') state.screen = 'menu';
+  else if (id === 'lens') { state.lens.on = !state.lens.on; say(state.lens.on ? 'Magnifier on — move over a picture to zoom in. Clicks still count.' : 'Magnifier off.'); }
 }
 
 // ------------------------------------------------------------ drawing
@@ -230,7 +240,7 @@ function drawHeader() {
   ctx.font = `600 17px ${FONT}`;
   ctx.fillStyle = '#9db4e8';
   const sub = state.screen === 'menu'
-    ? 'a spot the difference game in three scenes'
+    ? 'a spot the difference game in four scenes · 28 differences'
     : `level ${state.level + 1} of ${LEVELS.length} · ${level().name} — ${level().tagline}`;
   ctx.fillText(sub, 28, 80);
 
@@ -339,6 +349,37 @@ function drawCursor(t) {
   circle(ctx, x, y, 3.5, '#ffd166');
 }
 
+
+function drawLens(t) {
+  if (!state.lens.on || state.screen !== 'play') return;
+  const panel = PANELS[state.lens.panel];
+  const cx = panel.x + state.lens.x, cy = panel.y + state.lens.y;
+  const R = 96, ZOOM = 1.9;
+  ctx.save();
+  ctx.shadowColor = 'rgba(0,0,0,0.6)'; ctx.shadowBlur = 24; ctx.shadowOffsetY = 8;
+  circle(ctx, cx, cy, R + 7, '#f2a65a');
+  ctx.restore();
+  ctx.save();
+  ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.clip();
+  ctx.translate(cx, cy); ctx.scale(ZOOM, ZOOM);
+  ctx.translate(-state.lens.x, -state.lens.y);
+  level().draw(ctx, state.lens.panel === 1, t);
+  ctx.restore();
+  ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2);
+  ctx.strokeStyle = '#ffd9a0'; ctx.lineWidth = 3; ctx.stroke();
+  // handle
+  line(ctx, cx + R * 0.72, cy + R * 0.72, cx + R * 0.72 + 44, cy + R * 0.72 + 44, '#f2a65a', 17);
+  line(ctx, cx + R * 0.72, cy + R * 0.72, cx + R * 0.72 + 44, cy + R * 0.72 + 44, '#c97b3d', 8);
+  ctx.font = `800 15px ${FONT}`;
+  ctx.textAlign = 'center';
+  const label = '🔍 1.9x';
+  const w = ctx.measureText(label).width + 26;
+  roundRect(ctx, cx - w / 2, cy - R - 34, w, 28, 14, 'rgba(10,16,38,0.8)');
+  ctx.fillStyle = '#ffe9a8';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(label, cx, cy - R - 19);
+}
+
 function drawParticles() {
   const now = performance.now();
   state.particles = state.particles.filter((p) => (now - p.born) / 1000 < p.life);
@@ -383,10 +424,16 @@ function drawFooter() {
   ctx.font = `700 17px ${FONT}`;
   ctx.fillStyle = '#c9d6ff';
   ctx.fillText(`mistakes ${state.mistakes}`, 470, y + 26);
+  if (state.combo >= 2) {
+    ctx.font = `800 18px ${FONT}`;
+    ctx.fillStyle = '#ffb26b';
+    ctx.fillText(`🔥 streak x${state.combo}`, 470, y + 52);
+  }
 
-  button('hint', 640, y + 2, 190, 50, `💡 Hint (${state.hintsLeft})`, { disabled: state.hintsLeft <= 0 || state.screen !== 'play' });
-  button('restart', 846, y + 2, 170, 50, '↻ Restart', { disabled: state.screen !== 'play' });
-  button('menu', 1032, y + 2, 222, 50, '☰ Scenes', {});
+  button('lens', 640, y + 2, 150, 50, state.lens.on ? '🔍 Lens on' : '🔍 Lens', { accent: state.lens.on, disabled: state.screen !== 'play' });
+  button('hint', 802, y + 2, 150, 50, `💡 Hint (${state.hintsLeft})`, { disabled: state.hintsLeft <= 0 || state.screen !== 'play' });
+  button('restart', 964, y + 2, 140, 50, '↻ Restart', { disabled: state.screen !== 'play' });
+  button('menu', 1116, y + 2, 138, 50, '☰ Scenes', {});
 
   // message + controls line
   const age = performance.now() - state.messageAt;
@@ -394,7 +441,7 @@ function drawFooter() {
   ctx.font = `700 21px ${FONT}`;
   ctx.fillStyle = age < 4200 ? '#ffe9a8' : 'rgba(201,214,255,0.85)';
   ctx.fillText(
-    age < 4200 && state.message ? state.message : 'click a difference in either picture · arrow keys move the ring, Enter guesses · H hint · R restart',
+    age < 4200 && state.message ? state.message : 'click a difference in either picture · 🔍 lens or M zooms · arrow keys + Enter · H hint · R restart',
     W / 2, y + 92,
   );
 }
@@ -427,7 +474,7 @@ function drawMenu(t) {
   ctx.fillStyle = '#9db4e8';
   ctx.fillText('OR JUMP TO A SCENE', W / 2, cy + 322);
   LEVELS.forEach((lv, i) => {
-    button(`level-${i}`, W / 2 - 276 + i * 190, cy + 340, 172, 52, `${i + 1} · ${lv.name}`, { fontSize: 16 });
+    button(`level-${i}`, W / 2 - 291 + i * 148, cy + 340, 138, 52, `${i + 1} · ${lv.name}`, { fontSize: 14 });
   });
 }
 
@@ -479,7 +526,8 @@ function drawWin(t) {
     '🏆 Every difference found!',
     [
       `all ${LEVELS.length} scenes cleared · total time ${fmtTime(state.totalTime)}`,
-      `final score ${state.score}`,
+      `final score ${state.score} · ★ ${state.starsTotal} / ${LEVELS.length * 3}`,
+      `mistakes ${state.totalMistakes} · hints used ${state.hintsUsed} · best streak x${state.bestStreak}`,
       'sharp eyes, keeper of the harbour lights',
     ],
     t,
@@ -505,6 +553,7 @@ function frame(nowMs) {
     drawPanel(PANELS[0], 'a', t);
     drawPanel(PANELS[1], 'b', t);
     drawMarkers(t);
+    drawLens(t);
     drawCursor(t);
     if (state.screen === 'levelClear') drawLevelClear(t);
     if (state.screen === 'win') drawWin(t);
@@ -515,7 +564,7 @@ function frame(nowMs) {
     ctx.textAlign = 'center';
     ctx.font = `600 17px ${FONT}`;
     ctx.fillStyle = 'rgba(201,214,255,0.8)';
-    ctx.fillText('three hand-drawn scenes · dusk harbour · snowy village · desert oasis · plays fully offline', W / 2, H - 34);
+    ctx.fillText('four hand-drawn scenes · 28 differences · magnifier lens · streaks and stars · plays fully offline', W / 2, H - 34);
   }
   ctx.restore();
   requestAnimationFrame(frame);
@@ -551,6 +600,16 @@ canvas.addEventListener('pointerdown', (evt) => {
   });
 });
 
+canvas.addEventListener('pointermove', (evt) => {
+  const { x, y } = toCanvas(evt);
+  PANELS.forEach((panel, i) => {
+    const sx = x - panel.x, sy = y - panel.y;
+    if (sx >= 0 && sx <= SCENE_W && sy >= 0 && sy <= SCENE_H) {
+      state.lens.panel = i; state.lens.x = sx; state.lens.y = sy;
+    }
+  });
+});
+
 canvas.addEventListener('keydown', (evt) => {
   const key = evt.key;
   unlockAudio();
@@ -575,7 +634,8 @@ canvas.addEventListener('keydown', (evt) => {
     cur.visible = true;
     guess(cur.panel, cur.x, cur.y);
     evt.preventDefault();
-  } else if (key === 'h' || key === 'H') useHint();
+  } else if (key === 'm' || key === 'M') handleButton('lens');
+  else if (key === 'h' || key === 'H') useHint();
   else if (key === 'r' || key === 'R') handleButton('restart');
 });
 
@@ -590,6 +650,8 @@ window.__harbourLights = {
     hintsLeft: state.hintsLeft,
     score: state.score,
     cursor: { ...state.cursor },
+    combo: state.combo,
+    lensOn: state.lens.on,
   }),
   differencePoints: () =>
     level().differences.map((d, i) => ({
