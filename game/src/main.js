@@ -404,15 +404,15 @@ function drawFooter() {
   ctx.fillStyle = '#9db4e8';
   ctx.fillText('DIFFERENCES', 28, y + 26);
   diffs.forEach((d, i) => {
-    const x = 158 + i * 42;
+    const x = 152 + i * 34;
     if (state.found.has(i)) {
-      circle(ctx, x, y + 26, 15, '#5fae3f');
+      circle(ctx, x, y + 26, 13, '#5fae3f');
       ctx.beginPath();
       ctx.moveTo(x - 6, y + 26); ctx.lineTo(x - 1.5, y + 31); ctx.lineTo(x + 7, y + 20);
       ctx.strokeStyle = '#fff'; ctx.lineWidth = 3.4; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
       ctx.stroke();
     } else {
-      ctx.beginPath(); ctx.arc(x, y + 26, 15, 0, Math.PI * 2);
+      ctx.beginPath(); ctx.arc(x, y + 26, 13, 0, Math.PI * 2);
       ctx.strokeStyle = 'rgba(157,180,232,0.65)'; ctx.lineWidth = 2.6; ctx.stroke();
       ctx.fillStyle = '#9db4e8';
       ctx.font = `800 16px ${FONT}`;
@@ -423,11 +423,11 @@ function drawFooter() {
   });
   ctx.font = `700 17px ${FONT}`;
   ctx.fillStyle = '#c9d6ff';
-  ctx.fillText(`mistakes ${state.mistakes}`, 470, y + 26);
+  ctx.fillText(`mistakes ${state.mistakes}`, 500, y + 26);
   if (state.combo >= 2) {
     ctx.font = `800 18px ${FONT}`;
     ctx.fillStyle = '#ffb26b';
-    ctx.fillText(`🔥 streak x${state.combo}`, 470, y + 52);
+    ctx.fillText(`🔥 streak x${state.combo}`, 500, y + 52);
   }
 
   button('lens', 640, y + 2, 150, 50, state.lens.on ? '🔍 Lens on' : '🔍 Lens', { accent: state.lens.on, disabled: state.screen !== 'play' });

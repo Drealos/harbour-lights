@@ -1,5 +1,5 @@
 // The four hand-drawn scenes. Each scene is drawn twice per frame: once as
-// the original (variant "a") and once with its seven differences (variant
+// the original (variant "a") and once with its ten differences (variant
 // "b"). A difference entry gives the click target in scene coordinates
 // (600 x 472) and the scene code branches on `changed` to draw it.
 import { circle, ellipse, poly, rect, roundRect, line, vGradient, glow, cloud, bird, stars, water, pine, seeded } from './draw.js';
@@ -20,6 +20,9 @@ export const LEVELS = [
       { x: 118, y: 258, r: 38, label: 'a cottage window went dark' },
       { x: 414, y: 394, r: 40, label: 'the buoy changed colour' },
       { x: 148, y: 428, r: 42, label: 'the harbour cat wandered off' },
+      { x: 121, y: 338, r: 36, label: 'the jetty flag changed colour' },
+      { x: 216, y: 415, r: 36, label: 'the crate star stamp vanished' },
+      { x: 392, y: 352, r: 38, label: 'the little sail turned pink' },
     ],
   },
   {
@@ -34,6 +37,9 @@ export const LEVELS = [
       { x: 452, y: 320, r: 44, label: 'the snowman swapped scarves' },
       { x: 292, y: 414, r: 48, label: 'the red sled is gone' },
       { x: 528, y: 260, r: 42, label: 'the street lamp went out' },
+      { x: 452, y: 270, r: 36, label: 'the snowman hat band changed colour' },
+      { x: 200, y: 438, r: 40, label: 'a robin landed on the pond' },
+      { x: 336, y: 250, r: 38, label: 'a tree bauble changed colour' },
     ],
   },
   {
@@ -48,6 +54,9 @@ export const LEVELS = [
       { x: 176, y: 360, r: 40, label: 'the lantern went out' },
       { x: 252, y: 414, r: 42, label: 'the water lily changed colour' },
       { x: 564, y: 336, r: 42, label: 'the cactus flower bloomed' },
+      { x: 250, y: 300, r: 38, label: 'a duck arrived at the pool' },
+      { x: 404, y: 428, r: 36, label: 'the clay pot changed colour' },
+      { x: 92, y: 210, r: 38, label: 'a bird crossed the dunes' },
     ],
   },
   {
@@ -62,6 +71,9 @@ export const LEVELS = [
       { x: 118, y: 428, r: 42, label: 'the starfish changed colour' },
       { x: 292, y: 408, r: 44, label: 'a pink coral branch is missing' },
       { x: 84, y: 300, r: 42, label: 'the seahorse changed colour' },
+      { x: 330, y: 452, r: 36, label: 'the pink shell changed colour' },
+      { x: 470, y: 180, r: 38, label: 'a baby fish appeared' },
+      { x: 210, y: 250, r: 38, label: 'the bubbles formed a ring' },
     ],
   },
 ];
@@ -120,6 +132,11 @@ function drawHarbour(c, changed, t) {
   ellipse(c, 414, 410 + bob, 26, 5, 'rgba(255,255,255,0.18)');
 
   drawDock(c, changed, t);
+  // v3 extra differences 8-10
+  line(c, 121, 356, 121, 322, '#2c2447', 4);
+  poly(c, [[121, 322], [151, 330], [121, 340]], changed ? '#2fae5f' : '#e4572e');
+  if (!changed) { circle(c, 216, 415, 10, '#ffd166'); circle(c, 216, 415, 5, '#8a5a44'); }
+  poly(c, [[392, 330], [392, 368], [414, 368]], changed ? '#ff7fae' : '#bcd6f7');
 }
 
 function drawCottages(c, changed, t) {
@@ -369,6 +386,10 @@ function drawVillage(c, changed, t) {
     circle(c, x, y, 1.4 + srnd() * 2.2, '#ffffff');
   }
   c.restore();
+  // v3 extra differences 8-10
+  rect(c, 439, 274, 26, 8, changed ? '#2f6fd0' : '#ffd166');
+  if (changed) { ellipse(c, 200, 438, 16, 11, '#8a5a44'); circle(c, 214, 430, 8, '#d64541'); poly(c, [[221, 430], [232, 433], [221, 436]], '#f2a65a'); }
+  circle(c, 336, 250, 11, changed ? '#ff7fae' : '#ffd166'); circle(c, 332, 246, 4, '#ffffff');
 }
 
 function drawStar(c, x, y, r, fill) {
@@ -589,6 +610,10 @@ function drawOasis(c, changed, t) {
     circle(c, x, y, 3.4, i % 2 ? '#ff8fa3' : '#ffd166');
     line(c, x, y + 3, x, y + 10, '#3f9e6e', 2);
   }
+  // v3 extra differences 8-10
+  if (changed) { ellipse(c, 250, 304, 22, 13, '#fdf3d0'); circle(c, 268, 292, 10, '#fdf3d0'); poly(c, [[277, 292], [290, 296], [277, 300]], '#f2a65a'); circle(c, 270, 290, 2.4, '#17304a'); }
+  ellipse(c, 404, 428, 16, 18, changed ? '#2f6f8f' : '#b85c48');
+  if (!changed) bird(c, 92, 210, 16, '#4a2c50', t, 1);
 }
 
 function drawPalm(c, x, baseY, s, changed, t, plain = false) {
@@ -816,6 +841,10 @@ function drawReef(c, changed, t) {
   // shells
   ellipse(c, 330, 452, 15, 9, '#ffd6e7'); ellipse(c, 205, 444, 12, 7, '#fff1d6');
   ellipse(c, 545, 440, 13, 8, '#d6f0ff');
+  // v3 extra differences 8-10
+  ellipse(c, 330, 452, 15, 9, changed ? '#8fd6ff' : '#ffd6e7');
+  if (changed) drawFish(c, 470, 180, 0.55, '#ffd166', '#ff8c42', t);
+  if (!changed) { c.save(); c.strokeStyle = '#dff6ff'; c.lineWidth = 2.4; c.beginPath(); c.arc(210, 250, 20, 0, Math.PI * 2); c.stroke(); c.restore(); }
 }
 
 function drawFish(c, x, y, s, body, fin, t) {
